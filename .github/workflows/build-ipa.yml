@@ -1,0 +1,36 @@
+name: Build IPA
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild -project HorizonChat.xcodeproj -scheme HorizonChat -configuration Release -sdk iphoneos -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" SWIFT_VERSION=5.0 CONFIGURATION_BUILD_DIR="${GITHUB_WORKSPACE}/Build/Products/Release-iphoneos" build
+
+      - name: Package IPA
+        run: |
+          rm -rf Payload
+          mkdir -p Payload
+          ditto "Build/Products/Release-iphoneos/Horizon Chat.app" "Payload/Horizon Chat.app"
+          zip -r HorizonChat.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonChat.ipa
+          path: HorizonChat.ipa
